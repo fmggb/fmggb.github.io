@@ -287,7 +287,16 @@ label input, label select { margin-top: 4px; font-size: 1rem; color: var(--ink);
 /* 입력 창의 안내문은 위의 버튼·칸과 띄운다 */
 dialog .choices + .hint, dialog label + .hint { margin-top: 12px; line-height: 1.6; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: end; }
-input[type='checkbox'] { width: auto; min-height: 0; margin: 0; accent-color: var(--ink); }
+/* 입력 칸의 회색 바탕·안쪽 여백을 물려받으면 아이폰에서 테두리가 뭉개져 직접 그린다 */
+input[type='checkbox'] {
+  -webkit-appearance: none; appearance: none; flex: none;
+  width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0;
+  border: 2px solid var(--mid); border-radius: 6px; background: #fff; cursor: pointer;
+}
+input[type='checkbox']:checked {
+  border-color: var(--ink);
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3.2 3.2L14 6' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
 .check { display: flex; gap: 8px; align-items: center; color: var(--ink); }
 form:has([name='credit']:not(:checked)) .credit-field { display: none; }
 form:has([name='credit']:checked) .charge-field { display: none; }
@@ -312,7 +321,7 @@ button.invite { width: 100%; background: var(--ink); color: #fff; border-radius:
 .share .sheet-head button { background: none; }
 .share .primary { min-height: 52px; }
 .toggle { justify-content: space-between; flex-direction: row-reverse; min-height: 48px; font-size: 1rem; }
-.toggle input { width: 22px; height: 22px; }
+
 .home .budget { justify-items: start; padding: 20px; gap: 8px; }
 .budget strong { font-size: 1.625rem; }
 .budget .gauge { justify-self: stretch; }
