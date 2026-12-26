@@ -1,0 +1,8 @@
+{
+  "name": "gagyebu",
+  "private": true,
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test tests/logic.test.mjs"
+  }
+}
