@@ -314,7 +314,8 @@ button.invite { width: 100%; background: var(--ink); color: #fff; border-radius:
 
 /* PC: 메뉴를 왼쪽에 세우고 본문은 가운데 한 줄로 */
 @media (min-width: 860px) {
-  #app { max-width: 600px; margin: 0 auto; padding-bottom: 40px; }
+  /* 창이 좁아도 왼쪽 메뉴(폭 140px)에 가리지 않게 본문을 밀어 둔다 */
+  #app { max-width: 600px; margin: 0 auto 0 max(168px, calc(50% - 300px)); padding-bottom: 40px; }
   dialog { margin: auto; border-radius: 20px; max-height: 88dvh; }
   nav { inset: 24px auto auto max(16px, calc(50% - 460px)); width: 140px; grid-template-columns: 1fr; border: 0; }
   nav button { grid-auto-flow: column; justify-content: start; align-items: center; gap: 10px; border-radius: 10px; min-height: 48px; font-size: .9rem; padding: 8px 12px; }
