@@ -1198,14 +1198,18 @@ function showAuth() {
   </form>`;
 }
 
+// 참여 버튼을 먼저 둔다. 휴대폰에서 Enter(이동)를 누르면 첫 버튼이 눌리는데,
+// 만들기가 먼저면 초대받은 사람에게 빈 가계부가 새로 생긴다
 function showHome() {
+  const code = localStorage.getItem(INVITE_KEY) || '';
   app.innerHTML = `<form data-form="home" class="gate">
     <h1>가계부 연결</h1>
     <label>내 이름<input name="display" required maxlength="20"></label>
+    <label>가족에게 받은 초대 코드<input name="code" maxlength="10" value="${esc(code)}"></label>
+    <button class="primary" value="join">초대 코드로 참여하기</button>
+    <p class="hint">초대를 받지 않았다면 새로 만드세요.</p>
     <label>새 가계부 이름<input name="name" value="우리집" maxlength="30"></label>
-    <button class="primary" value="create">새 가계부 만들기</button>
-    <label>가족에게 받은 초대 코드<input name="code" maxlength="10" value="${esc(localStorage.getItem(INVITE_KEY) || '')}"></label>
-    <button value="join">초대 코드로 참여하기</button>
+    <button value="create">새 가계부 만들기</button>
   </form>`;
 }
 
@@ -1222,8 +1226,13 @@ const authSubmit = (data, action) => run(async () => {
 });
 
 const homeSubmit = (data, action) => run(async () => {
-  if (action === 'join') await store.joinHome(data.code, data.display.trim());
-  else await store.createHome(data.name.trim() || '우리집', data.display.trim());
+  if (action === 'join') {
+    if (!data.code.trim()) return toast('초대 코드를 입력해 주세요.');
+    await store.joinHome(data.code, data.display.trim());
+  } else {
+    if (data.code.trim() && !confirm('초대 코드를 쓰지 않고 새 가계부를 따로 만들까요?')) return;
+    await store.createHome(data.name.trim() || '우리집', data.display.trim());
+  }
   await start();
 });
 
