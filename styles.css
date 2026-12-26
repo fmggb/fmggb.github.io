@@ -334,7 +334,7 @@ button.invite { width: 100%; background: var(--ink); color: #fff; border-radius:
 .boot-line { width: 45%; height: 24px; border-radius: 8px; margin-top: 16px; }
 .boot-nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; background: #fff; border-top: 1px solid var(--line); padding: 20px 0 calc(24px + env(safe-area-inset-bottom)); }
 .boot-nav b { width: 28px; height: 28px; border-radius: 50%; }
-.boot-text { position: fixed; top: 50%; left: 50%; translate: -50% -50%; font-weight: 700; font-size: 1.125rem; letter-spacing: .3em; padding: 12px 24px 12px calc(24px + .3em); background: #fff; border-radius: 999px; box-shadow: 0 4px 20px #0001; }
+.boot-text { position: fixed; top: 50%; left: 50%; translate: -50% -50%; width: max-content; max-width: 80vw; text-align: center; font-weight: 700; font-size: 1.125rem; padding: 12px 24px; background: #fff; border-radius: 999px; box-shadow: 0 4px 20px #0001; }
 @keyframes boot { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .boot i, .boot b { animation: none; } }
 @media (min-width: 860px) { .boot-nav { display: none; } }

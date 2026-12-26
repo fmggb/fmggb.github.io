@@ -12,6 +12,7 @@ const toastBox = document.querySelector('#toast');
 
 // 초대 링크(#invite=코드)로 들어오면 코드를 기억해 두고 주소에서는 지운다
 const INVITE_KEY = 'gagyebu.invite';
+const HOME_NAME_KEY = 'gagyebu.homeName';
 const invited = /^#invite=([0-9a-z]+)$/i.exec(location.hash)?.[1];
 if (invited) {
   localStorage.setItem(INVITE_KEY, invited);
@@ -990,7 +991,7 @@ document.addEventListener('click', (event) => {
     // 공유 창을 그냥 닫은 것은 오류가 아니다
     navigator.share({ text: inviteText() }).catch((error) => { if (error.name !== 'AbortError') toast('보내지 못했습니다. 링크를 복사해 주세요.'); });
   }
-  if (act === 'signout') run(async () => { await store.signOut(); location.reload(); });
+  if (act === 'signout') run(async () => { await store.signOut(); localStorage.removeItem(HOME_NAME_KEY); location.reload(); });
   if (act === 'export') {
     const all = el.dataset.range === 'all';
     const rows = all ? db.transactions : monthSummary(db.transactions, month).rows;
@@ -1067,7 +1068,7 @@ document.addEventListener('submit', (event) => {
     const name = data.name.trim();
     if (!name) return toast('이름을 적어 주세요.');
     sheet.close();
-    return run(async () => { await store.renameHome(name); render(); }, '이름을 바꿨습니다.');
+    return run(async () => { await store.renameHome(name); localStorage.setItem(HOME_NAME_KEY, name); render(); }, '이름을 바꿨습니다.');
   }
   if (kind === 'home') return homeSubmit(data, event.submitter?.value);
   if (kind === 'holding') return saveHolding(form, data);
@@ -1263,6 +1264,7 @@ async function start() {
     if (!(await store.session())) return showAuth();
     if (!(await store.findHome())) return showHome();
   localStorage.removeItem(INVITE_KEY); // 이미 가계부에 들어왔으면 초대는 더 필요 없다
+  localStorage.setItem(HOME_NAME_KEY, store.home.name); // 다음에 여는 화면에 쓴다
   }
   await refresh();
 }
