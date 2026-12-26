@@ -813,6 +813,8 @@ function openEntry(entry, rule = false, date = '', group = '') {
       <fieldset><legend>대분류</legend><div class="choices" data-slot="category">${categoryChoices(categories, category)}</div></fieldset>
       <fieldset><legend>소분류</legend><div class="choices" data-slot="sub">${subChoices(subList, t.sub)}</div></fieldset>
       <fieldset class="fixed-field"><legend>어느 월급에서 나가나요</legend><div class="choices">${choices('pay_group', PAY_GROUPS, payGroup(rule ? t : { pay_group: t.pay_group, date: t.date }))}</div></fieldset>
+      ${!rule && !entry?.id ? `<fieldset class="fixed-field"><legend>다음 달에도 나가나요</legend><div class="choices">${choices('repeat', [['', '이번만'], ['same', '매달 같은 금액'], ['wait', '매달 입력 대기']], '')}</div>
+        <p class="hint">입력 대기는 금액이 매달 다를 때 고릅니다. 아직 금액을 모르면 비워 두고 저장하세요.</p></fieldset>` : ''}
       ${rule
         ? `<label>내용<input name="name" value="${esc(t.name)}" placeholder="예: 아파트 관리비" required maxlength="40"></label><label>결제일 (매달 며칠, 31은 말일)<input name="day" type="number" min="1" max="31" value="${t.day}" required></label>`
         :`<label>내용<input name="memo" value="${esc(t.memo)}" maxlength="60" placeholder="비워 두면 소분류로 표시"></label>
@@ -1029,6 +1031,12 @@ document.addEventListener('change', (event) => {
       form.elements.amount.required = !(form.elements.variable.checked && form.elements.category.value === FIXED);
     });
   }
+  // 입력 대기로 등록하면 금액 없이 저장할 수 있다
+  if (form.dataset.form === 'entry' && form.elements.repeat && ['repeat', 'category', 'type'].includes(el.name)) {
+    queueMicrotask(() => {
+      form.elements.amount.required = !(form.elements.repeat.value === 'wait' && form.elements.category.value === FIXED);
+    });
+  }
   // 묶음을 직접 고르기 전까지는 날짜를 따라 바뀐다
   if (el.name === 'pay_group') form.dataset.picked = '1';
   if (['date', 'day'].includes(el.name) && el.value && !form.dataset.picked) {
@@ -1102,7 +1110,8 @@ document.addEventListener('submit', (event) => {
     method_id: data.method_id || null,
   };
   const variable = kind === 'rule' && base.category === FIXED && data.variable === 'on';
-  if (!base.amount && !variable) return toast('금액을 1원 이상 적어 주세요.');
+  const repeat = kind === 'entry' && !id && base.type === 'expense' && base.category === FIXED ? data.repeat || '' : '';
+  if (!base.amount && !variable && repeat !== 'wait') return toast('금액을 1원 이상 적어 주세요.');
   if (!base.category) return toast('대분류를 골라 주세요.');
   sheet.close();
   const group = base.category === FIXED ? data.pay_group || '' : '';
@@ -1126,6 +1135,18 @@ document.addEventListener('submit', (event) => {
   if (old && (Number(old.amount) !== row.amount || old.method_id !== row.method_id || (Number(old.installments) || 1) !== row.installments)) row.prepaid = [];
   // 자동 기록의 묶음을 바꾸면 다음 달부터도 같은 묶음으로
   const rule = db.transactions.find((t) => t.id === id)?.recurring_id;
+  if (repeat) {
+    // 반복 항목을 먼저 만들고, 이번 달 기록은 그 항목에 연결해 두 번 잡히지 않게 한다
+    const waiting = repeat === 'wait';
+    return change(async () => {
+      const ruleId = await store.insert('recurring', {
+        name: (row.memo || row.sub || FIXED).slice(0, 40), type: row.type, amount: row.amount, variable: waiting,
+        category: row.category, sub: row.sub, method_id: row.method_id, pay_group: group,
+        day: Number(row.date.slice(8)), start_month: month, last_month: waiting ? null : month, active: true,
+      });
+      if (row.amount) await store.insert('transactions', { ...row, recurring_id: ruleId, recurring_month: month });
+    }, row.amount ? '저장하고 매달 항목으로 등록했습니다.' : '입력 대기로 등록했습니다.');
+  }
   return change(async () => {
     await save('transactions', row);
     if (rule && group && db.recurring.some((r) => r.id === rule)) await store.update('recurring', rule, { pay_group: group });
