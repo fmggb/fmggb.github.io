@@ -13,7 +13,21 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="app"><p class="empty">가계부를 여는 중입니다.</p></div>
+  <div id="app">
+    <!-- 여는 동안: 홈 화면 모양을 옅게 깔고 가운데에 LOADING. 준비되면 app.js가 통째로 바꾼다 -->
+    <div class="boot" role="status" aria-label="가계부를 여는 중입니다">
+      <div class="boot-shape" aria-hidden="true">
+        <i class="boot-title"></i>
+        <i class="boot-card tall"></i>
+        <i class="boot-card"></i>
+        <i class="boot-card short"></i>
+        <i class="boot-line"></i>
+        <i class="boot-card short"></i>
+        <div class="boot-nav"><b></b><b></b><b></b><b></b><b></b></div>
+      </div>
+      <p class="boot-text" aria-hidden="true">LOADING</p>
+    </div>
+  </div>
   <dialog id="sheet"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="app.js"></script>
