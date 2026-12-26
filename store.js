@@ -67,10 +67,24 @@ function localStore() {
   };
 }
 
+// 자동 로그인: 켜면 이 기기에 로그인을 남기고, 끄면 앱(탭)을 닫을 때까지만 유지한다
+const KEEP_KEY = 'gagyebu.keepLogin';
+export const keepLogin = () => localStorage.getItem(KEEP_KEY) !== 'off';
+export const setKeepLogin = (on) => localStorage.setItem(KEEP_KEY, on ? 'on' : 'off');
+const sessionStore = {
+  getItem: (key) => localStorage.getItem(key) ?? sessionStorage.getItem(key),
+  setItem: (key, value) => {
+    const [use, drop] = keepLogin() ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
+    use.setItem(key, value);
+    drop.removeItem(key);
+  },
+  removeItem: (key) => { localStorage.removeItem(key); sessionStorage.removeItem(key); },
+};
+
 // Supabase에 저장해 가족과 함께 사용
 async function cloudStore() {
   const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: sessionStore } });
   const ok = ({ data, error }) => {
     if (error) throw new Error(error.message);
     return data;

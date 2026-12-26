@@ -1,4 +1,4 @@
-import { createStore } from './store.js';
+import { createStore, keepLogin, setKeepLogin } from './store.js';
 import {
   FIXED, TYPE_LABEL, ASSET_CATEGORIES, addMonths, cardBill, daysIn, dueRecurring, groupSum,
   monthOf, monthSummary, pad, sum, toCsv, toDate, worth, compareSpend,
@@ -1128,6 +1128,7 @@ function showAuth() {
     <h1>우리집 가계부</h1>
     <label>이메일<input name="email" type="email" autocomplete="email" required></label>
     <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="check"><input name="keep" type="checkbox"${keepLogin() ? ' checked' : ''}>자동 로그인</label>
     <p class="hint">가입할 때 비밀번호는 ${PASSWORD_RULE}</p>
     <button class="primary" value="in">로그인</button>
     <button value="up">처음이에요, 가입하기</button>
@@ -1146,6 +1147,7 @@ function showHome() {
 }
 
 const authSubmit = (data, action) => run(async () => {
+  setKeepLogin(data.keep === 'on');
   if (action === 'up') {
     if (!strongPassword(data.password)) return toast(PASSWORD_RULE);
     const session = await store.signUp(data.email, data.password);
