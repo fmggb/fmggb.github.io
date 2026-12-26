@@ -737,8 +737,8 @@ function viewManage() {
         <span><b>${r.day}일 ${esc(r.name)}</b><small>${esc([r.category, r.sub, methodName(r.method_id)].filter(Boolean).join(' · '))}</small></span>
         <span class="end"><strong>${r.variable ? '매달 다름' : won(r.amount)}</strong><button class="link" data-act="edit-rule" data-id="${r.id}">수정</button>${del('recurring', r.id)}</span></li>`).join('')}</ul>
       <button class="soft" data-act="add-rule">고정 항목 추가</button>`, won(sum(rules.filter((r) => r.type === 'expense' && !r.variable))))
-    + block('기능 설정', `<fieldset><legend>화면 테마</legend><div class="seg">${[['light', '라이트 모드'], ['dark', '다크 모드']].map(([value, label]) => `<label><input type="radio" name="theme" value="${value}"${(document.documentElement.dataset.theme || 'light') === value ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>
-      <p class="hint">이 기기에만 적용됩니다.</p>
+    + block('기능 설정', `<fieldset><legend>화면 테마</legend><div class="seg">${[['auto', '자동'], ['light', '라이트'], ['dark', '다크']].map(([value, label]) => `<label><input type="radio" name="theme" value="${value}"${(document.documentElement.dataset.themeChoice || 'light') === value ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>
+      <p class="hint">자동은 휴대폰의 화면 설정을 따릅니다.<br>이 기기에만 적용됩니다.</p>
       <label class="check toggle"><input type="checkbox" data-act="toggle-wallet"${store.useWallet ? ' checked' : ''}>지역화폐 사용</label>
       <p class="hint">끄면 홈의 지역화폐 칸과 지출 방법에서 숨깁니다. 기록은 지워지지 않고, 다시 켜면 그대로 보입니다.</p>`)
     + block('지출 방법', `<ul class="rows">${shownMethods().map((m) => `<li><span><b>${esc(m.name)}</b><small>${m.credit ? `매달 ${m.pay_day}일 결제, ${m.start_day > 1 ? `${m.start_day}일부터 다음 달 ${m.start_day - 1}일까지` : '1일부터 말일까지'}` : isWallet(m) ? `매달 ${won(m.charge_limit)}까지 충전, ${m.charge_bonus}% 적립` : '바로 결제'}</small></span>
