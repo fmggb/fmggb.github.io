@@ -721,6 +721,7 @@ function viewManage() {
   const account = home
     ? block(esc(home.name), `<p>초대 코드 <button class="code" data-act="copy-code" aria-label="초대 코드 복사">${esc(home.invite_code)}</button></p>
         <p class="hint">코드를 누르면 복사됩니다. 코드를 받은 사람은 우리 가계부를 모두 보고 고칠 수 있으니 가족에게만 보내세요.</p>
+        <button class="link" data-act="rename-home">가계부 이름 수정</button>
         <button class="invite" data-act="invite">초대 링크 보내기</button>
         <button class="link" data-act="password">비밀번호 변경</button>
         <button class="link" data-act="signout">로그아웃</button>`)
@@ -968,6 +969,7 @@ document.addEventListener('click', (event) => {
   }
   if (act === 'password') openPassword();
   if (act === 'invite') openInvite();
+  if (act === 'rename-home') openRename();
   if (act === 'copy-code') copyText(store.home.invite_code, '초대 코드를 복사했습니다.');
   if (act === 'copy-invite') { sheet.close(); copyText(inviteText(), '초대 링크를 복사했습니다.'); }
   if (act === 'share-invite') {
@@ -1041,6 +1043,12 @@ document.addEventListener('submit', (event) => {
 
   if (kind === 'auth') return authSubmit(data, event.submitter?.value);
   if (kind === 'password') return savePassword(data);
+  if (kind === 'rename') {
+    const name = data.name.trim();
+    if (!name) return toast('이름을 적어 주세요.');
+    sheet.close();
+    return run(async () => { await store.renameHome(name); render(); }, '이름을 바꿨습니다.');
+  }
   if (kind === 'home') return homeSubmit(data, event.submitter?.value);
   if (kind === 'holding') return saveHolding(form, data);
   if (kind === 'prepay') return savePrepay(form);
@@ -1129,6 +1137,15 @@ function openInvite() {
       <button data-act="copy-invite">링크 복사</button>
       <a href="${esc(sms)}">문자 보내기</a>
     </div>`);
+}
+
+function openRename() {
+  openSheet(`
+    <form data-form="rename">
+      ${sheetHead('가계부 이름 수정')}
+      <label>가계부 이름<input name="name" maxlength="30" value="${esc(store.home.name)}" required autofocus></label>
+      <div class="actions"><button class="primary">저장</button></div>
+    </form>`);
 }
 
 function openPassword() {

@@ -129,6 +129,11 @@ async function cloudStore() {
     async joinHome(code, displayName) {
       ok(await sb.rpc('join_household', { p_code: code, p_display_name: displayName }));
     },
+    async renameHome(name) {
+      const rows = ok(await sb.from('households').update({ name }).eq('id', home.household_id).select('name'));
+      if (!rows.length) throw new Error('이름을 바꿀 권한이 없습니다');
+      home = { ...home, name };
+    },
     async load() {
       const lists = await Promise.all(TABLES.map(all));
       return Object.fromEntries(TABLES.map((t, i) => [t, lists[i]]));

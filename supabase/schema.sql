@@ -159,6 +159,9 @@ end $$;
 -- 로그인한 사용자(authenticated)에게만 주고, 어떤 줄을 볼 수 있는지는 위의 RLS가 제한합니다.
 grant usage on schema public to authenticated;
 grant select on households, members to authenticated;
+-- 가계부 이름만 바꿀 수 있다. 초대 코드는 바꿀 수 없다
+grant update (name) on households to authenticated;
+create policy rename_home on households for update using (is_member(id)) with check (is_member(id));
 grant select, insert, update, delete
   on categories, methods, recurring, transactions, budgets, loans, assets, balances, charges
   to authenticated;
