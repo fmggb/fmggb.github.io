@@ -9,8 +9,28 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="가계부">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css">
+  <!-- 여는 화면 모양은 여기에 둔다. 다른 파일을 기다리거나 예전 파일이 남아 있어도 바로 제대로 보인다 -->
+  <style>
+    body { margin: 0; font-family: 'Pretendard Variable', system-ui, sans-serif; color: #202428; }
+    .boot p { margin: 0; }
+    /* 여는 화면 */
+    .boot-shape { display: grid; gap: 12px; padding: 14px 20px; }
+    .boot i, .boot b { display: block; background: #f2f4f6; animation: boot 1.4s ease-in-out infinite alternate; }
+    .boot-title { width: 112px; height: 32px; border-radius: 8px; margin-bottom: 14px; }
+    .boot-card { height: 130px; border-radius: 24px; }
+    .boot-card.tall { height: 196px; }
+    .boot-card.short { height: 100px; }
+    .boot-line { width: 45%; height: 24px; border-radius: 8px; margin-top: 16px; }
+    .boot-nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; background: #fff; border-top: 1px solid #e5e8eb; padding: 20px 0 calc(24px + env(safe-area-inset-bottom)); }
+    .boot-nav b { width: 28px; height: 28px; border-radius: 50%; }
+    .boot-text { position: fixed; top: 50%; left: 50%; translate: -50% -50%; width: max-content; max-width: 80vw; text-align: center; font-weight: 700; font-size: 1.125rem; padding: 12px 24px; background: #fff; border-radius: 999px; box-shadow: 0 4px 20px #0001; }
+    @keyframes boot { to { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .boot i, .boot b { animation: none; } }
+    @media (min-width: 860px) { .boot-nav { display: none; } }
+  </style>
+  <!-- 글꼴은 늦게 와도 화면을 막지 않는다 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="styles.css?v=20261226">
 </head>
 <body>
   <div id="app">
@@ -37,6 +57,6 @@
   </script>
   <dialog id="sheet"></dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=20261226"></script>
 </body>
 </html>
