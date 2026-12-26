@@ -285,6 +285,13 @@ form:has([name='credit']:checked) .charge-field { display: none; }
 #saving { scroll-margin-top: 120px; }
 #saving ul { margin-top: 12px; }
 .main button.tile { width: 100%; }
+button.code { background: var(--soft); border-radius: 10px; padding: 4px 12px; min-height: 44px; font-weight: 700; letter-spacing: .1em; font-size: 1.15rem; }
+button.invite { width: 100%; background: var(--ink); color: #fff; border-radius: 12px; min-height: 48px; font-weight: 700; margin: 4px 0 8px; }
+.share { display: grid; gap: 10px; padding-bottom: 20px; }
+.share > button:not(.primary), .share > a { background: var(--soft); border-radius: 12px; min-height: 52px; display: grid; place-items: center; font-weight: 600; color: inherit; text-decoration: none; }
+.share > .sheet-head + * { margin-top: 6px; }
+.share .sheet-head button { background: none; }
+.share .primary { min-height: 52px; }
 .home .budget { justify-items: start; padding: 16px 20px; gap: 6px; }
 .budget strong { font-size: 1.6rem; }
 .budget .gauge { justify-self: stretch; }

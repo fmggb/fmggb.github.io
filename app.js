@@ -1,4 +1,5 @@
 import { createStore, keepLogin, setKeepLogin } from './store.js';
+import { APP_URL } from './config.js';
 import {
   FIXED, TYPE_LABEL, ASSET_CATEGORIES, addMonths, cardBill, daysIn, dueRecurring, groupSum,
   monthOf, monthSummary, pad, sum, toCsv, toDate, worth, compareSpend,
@@ -8,6 +9,14 @@ import {
 const app = document.querySelector('#app');
 const sheet = document.querySelector('#sheet');
 const toastBox = document.querySelector('#toast');
+
+// 초대 링크(#invite=코드)로 들어오면 코드를 기억해 두고 주소에서는 지운다
+const INVITE_KEY = 'gagyebu.invite';
+const invited = /^#invite=([0-9a-z]+)$/i.exec(location.hash)?.[1];
+if (invited) {
+  localStorage.setItem(INVITE_KEY, invited);
+  history.replaceState(null, '', location.pathname);
+}
 
 // 아래 메뉴의 화면과 각 화면 위의 탭
 const SECTIONS = {
@@ -710,8 +719,9 @@ function viewManage() {
   const home = store.mode === 'cloud' ? store.home : null;
   const rules = [...db.recurring].sort((a, b) => a.day - b.day);
   const account = home
-    ? block(esc(home.name), `<p>초대 코드 <b class="code">${esc(home.invite_code)}</b></p>
-        <p class="hint">가족이 가입한 뒤 이 코드를 입력하면 같은 가계부를 씁니다.</p>
+    ? block(esc(home.name), `<p>초대 코드 <button class="code" data-act="copy-code" aria-label="초대 코드 복사">${esc(home.invite_code)}</button></p>
+        <p class="hint">코드를 누르면 복사됩니다. 코드를 받은 사람은 우리 가계부를 모두 보고 고칠 수 있으니 가족에게만 보내세요.</p>
+        <button class="invite" data-act="invite">초대 링크 보내기</button>
         <button class="link" data-act="password">비밀번호 변경</button>
         <button class="link" data-act="signout">로그아웃</button>`)
     : block('', '<p class="hint">지금은 이 기기에만 저장됩니다. 가족 연동은 README의 설정을 마치면 켜집니다.</p>');
@@ -957,6 +967,13 @@ document.addEventListener('click', (event) => {
     change(() => store.remove(table, id), '삭제했습니다.');
   }
   if (act === 'password') openPassword();
+  if (act === 'invite') openInvite();
+  if (act === 'copy-code') copyText(store.home.invite_code, '초대 코드를 복사했습니다.');
+  if (act === 'copy-invite') { sheet.close(); copyText(inviteText(), '초대 링크를 복사했습니다.'); }
+  if (act === 'share-invite') {
+    // 공유 창을 그냥 닫은 것은 오류가 아니다
+    navigator.share({ text: inviteText() }).catch((error) => { if (error.name !== 'AbortError') toast('보내지 못했습니다. 링크를 복사해 주세요.'); });
+  }
   if (act === 'signout') run(async () => { await store.signOut(); location.reload(); });
   if (act === 'export') {
     const all = el.dataset.range === 'all';
@@ -1097,6 +1114,23 @@ document.addEventListener('submit', (event) => {
 
 /* ---------- 로그인 (가족 연동 모드) ---------- */
 
+const inviteText = () => `우리집 가계부에 초대합니다.\n${APP_URL}#invite=${store.home.invite_code}\n초대 코드: ${store.home.invite_code}`;
+
+const copyText = (text, done) => run(() => navigator.clipboard.writeText(text), done);
+
+// 카카오톡은 휴대폰의 공유 창에서 고른다
+function openInvite() {
+  // 문자 앱에 본문을 넘기는 형식이 아이폰만 다르다
+  const sms = `sms:${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(inviteText())}`;
+  openSheet(`
+    <div class="share">
+      ${sheetHead('초대 링크 보내기')}
+      ${navigator.share ? '<button class="primary" data-act="share-invite">카카오톡 등으로 보내기</button>' : ''}
+      <button data-act="copy-invite">링크 복사</button>
+      <a href="${esc(sms)}">문자 보내기</a>
+    </div>`);
+}
+
 function openPassword() {
   openSheet(`
     <form data-form="password">
@@ -1126,6 +1160,7 @@ function savePassword(data) {
 function showAuth() {
   app.innerHTML = `<form data-form="auth" class="gate">
     <h1>우리집 가계부</h1>
+    ${localStorage.getItem(INVITE_KEY) ? '<p class="hint">가족 초대를 받았습니다. 가입하거나 로그인해 주세요.</p>' : ''}
     <label>이메일<input name="email" type="email" autocomplete="email" required></label>
     <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
     <label class="check"><input name="keep" type="checkbox"${keepLogin() ? ' checked' : ''}>자동 로그인</label>
@@ -1141,7 +1176,7 @@ function showHome() {
     <label>내 이름<input name="display" required maxlength="20"></label>
     <label>새 가계부 이름<input name="name" value="우리집" maxlength="30"></label>
     <button class="primary" value="create">새 가계부 만들기</button>
-    <label>가족에게 받은 초대 코드<input name="code" maxlength="10"></label>
+    <label>가족에게 받은 초대 코드<input name="code" maxlength="10" value="${esc(localStorage.getItem(INVITE_KEY) || '')}"></label>
     <button value="join">초대 코드로 참여하기</button>
   </form>`;
 }
@@ -1168,6 +1203,7 @@ async function start() {
   if (store.mode === 'cloud') {
     if (!(await store.session())) return showAuth();
     if (!(await store.findHome())) return showHome();
+  localStorage.removeItem(INVITE_KEY); // 이미 가계부에 들어왔으면 초대는 더 필요 없다
   }
   await refresh();
 }
