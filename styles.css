@@ -275,6 +275,8 @@ label input, label select { margin-top: 4px; font-size: 1rem; color: var(--ink);
 .seg span { display: block; border-radius: 9px; padding: 8px; color: var(--muted); cursor: pointer; }
 .seg :checked + span { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px #0002; }
 :focus-visible + span { outline: 3px solid var(--mid); outline-offset: 2px; }
+/* 입력 창의 안내문은 위의 버튼·칸과 띄운다 */
+dialog .choices + .hint, dialog label + .hint { margin-top: 12px; line-height: 1.6; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: end; }
 input[type='checkbox'] { width: auto; min-height: 0; margin: 0; accent-color: var(--ink); }
 .check { display: flex; gap: 8px; align-items: center; color: var(--ink); }
