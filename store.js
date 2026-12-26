@@ -94,6 +94,7 @@ async function cloudStore() {
     async session() { return ok(await sb.auth.getSession()).session; },
     async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); },
     async signUp(email, password) { return ok(await sb.auth.signUp({ email, password })).session; },
+    async changePassword(password) { ok(await sb.auth.updateUser({ password })); },
     async signOut() { ok(await sb.auth.signOut()); home = null; },
     async findHome() {
       const session = await this.session();

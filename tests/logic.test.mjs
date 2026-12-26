@@ -24,6 +24,14 @@ test('금액이 매달 다른 고정지출은 자동 기록하지 않고 입력 
   assert.deepEqual(after.map((i) => [i.amount, Boolean(i.pending)]), [[41000, false]]);
 });
 
+test('새 비밀번호는 10자 이상이고 영문·숫자·특수문자가 모두 있어야 한다', () => {
+  assert.equal(L.strongPassword('abcde1234!'), true);
+  assert.equal(L.strongPassword('abcd123!'), false); // 짧음
+  assert.equal(L.strongPassword('abcdefghij!'), false); // 숫자 없음
+  assert.equal(L.strongPassword('1234567890!'), false); // 영문 없음
+  assert.equal(L.strongPassword('abcde12345'), false); // 특수문자 없음
+});
+
 test('지역화폐는 적립금까지 잔액에 넣고, 남은 현금은 충전한 금액만큼만 줄인다', () => {
   const wallet = { id: 'w', charge_limit: 300000, charge_bonus: 10 };
   const charges = [{ method_id: 'w', date: '2026-12-01', amount: 300000, bonus: L.bonusFor(300000, 10) }];

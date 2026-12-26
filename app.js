@@ -2,7 +2,7 @@ import { createStore } from './store.js';
 import {
   FIXED, TYPE_LABEL, ASSET_CATEGORIES, addMonths, cardBill, daysIn, dueRecurring, groupSum,
   monthOf, monthSummary, pad, sum, toCsv, toDate, worth, compareSpend,
-  PAY_GROUPS, fixedPlan, installmentShare, payGroup, spreadInstallments, bonusFor, cashLeft, isWallet, walletState, isHolidayMonth,
+  PASSWORD_RULE, strongPassword, PAY_GROUPS, fixedPlan, installmentShare, payGroup, spreadInstallments, bonusFor, cashLeft, isWallet, walletState, isHolidayMonth,
 } from './logic.js';
 
 const app = document.querySelector('#app');
@@ -712,6 +712,7 @@ function viewManage() {
   const account = home
     ? block(esc(home.name), `<p>초대 코드 <b class="code">${esc(home.invite_code)}</b></p>
         <p class="hint">가족이 가입한 뒤 이 코드를 입력하면 같은 가계부를 씁니다.</p>
+        <button class="link" data-act="password">비밀번호 변경</button>
         <button class="link" data-act="signout">로그아웃</button>`)
     : block('', '<p class="hint">지금은 이 기기에만 저장됩니다. 가족 연동은 README의 설정을 마치면 켜집니다.</p>');
   return account
@@ -955,6 +956,7 @@ document.addEventListener('click', (event) => {
     sheet.close();
     change(() => store.remove(table, id), '삭제했습니다.');
   }
+  if (act === 'password') openPassword();
   if (act === 'signout') run(async () => { await store.signOut(); location.reload(); });
   if (act === 'export') {
     const all = el.dataset.range === 'all';
@@ -1021,6 +1023,7 @@ document.addEventListener('submit', (event) => {
   const save = (table, row) => (id ? store.update(table, id, row) : store.insert(table, row));
 
   if (kind === 'auth') return authSubmit(data, event.submitter?.value);
+  if (kind === 'password') return savePassword(data);
   if (kind === 'home') return homeSubmit(data, event.submitter?.value);
   if (kind === 'holding') return saveHolding(form, data);
   if (kind === 'prepay') return savePrepay(form);
@@ -1094,11 +1097,38 @@ document.addEventListener('submit', (event) => {
 
 /* ---------- 로그인 (가족 연동 모드) ---------- */
 
+function openPassword() {
+  openSheet(`
+    <form data-form="password">
+      ${sheetHead('비밀번호 변경')}
+      <p class="hint">${PASSWORD_RULE}</p>
+      <label>새 비밀번호<input name="password" type="password" autocomplete="new-password" required autofocus></label>
+      <label>한 번 더<input name="again" type="password" autocomplete="new-password" required></label>
+      <div class="actions"><button class="primary">변경</button></div>
+    </form>`);
+}
+
+// 열린 창 안에서 알려 주면 가려지므로, 조건 검사는 입력칸의 안내로 띄운다
+function savePassword(data) {
+  const form = sheet.querySelector('form');
+  const fail = (name, message) => {
+    const input = form.elements[name];
+    input.setCustomValidity(message);
+    input.reportValidity();
+    input.addEventListener('input', () => input.setCustomValidity(''), { once: true });
+  };
+  if (!strongPassword(data.password)) return fail('password', PASSWORD_RULE);
+  if (data.password !== data.again) return fail('again', '두 비밀번호가 다릅니다.');
+  sheet.close();
+  return run(() => store.changePassword(data.password), '비밀번호를 바꿨습니다.');
+}
+
 function showAuth() {
   app.innerHTML = `<form data-form="auth" class="gate">
     <h1>우리집 가계부</h1>
     <label>이메일<input name="email" type="email" autocomplete="email" required></label>
-    <label>비밀번호<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+    <label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="hint">가입할 때 비밀번호는 ${PASSWORD_RULE}</p>
     <button class="primary" value="in">로그인</button>
     <button value="up">처음이에요, 가입하기</button>
   </form>`;
@@ -1117,6 +1147,7 @@ function showHome() {
 
 const authSubmit = (data, action) => run(async () => {
   if (action === 'up') {
+    if (!strongPassword(data.password)) return toast(PASSWORD_RULE);
     const session = await store.signUp(data.email, data.password);
     if (!session) return toast('확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인해 주세요.');
   } else {

@@ -159,6 +159,11 @@ export function payGroup({ pay_group: chosen, day, date }) {
   return last ? 'end' : 'etc';
 }
 
+// 새 비밀번호 조건. 이미 쓰던 비밀번호로 로그인할 때는 검사하지 않는다
+export const PASSWORD_RULE = '10자 이상, 영문·숫자·특수문자를 모두 넣어 주세요.';
+export const strongPassword = (value) => value.length >= 10
+  && /[A-Za-z]/.test(value) && /\d/.test(value) && /[!-/:-@[-`{-~]/.test(value);
+
 // month의 고정지출: 이미 기록한 것과, 아직 날짜가 안 돼 기록 전인 것(planned).
 // 금액이 매달 다른 항목(variable)은 금액을 넣을 때까지 pending으로 남는다
 export function fixedPlan({ transactions, recurring }, month, today) {
