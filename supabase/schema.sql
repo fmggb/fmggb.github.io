@@ -3,6 +3,8 @@
 create table households (
   id uuid primary key default gen_random_uuid(),
   name text not null,
+  -- 지역화폐 기능 켜기·끄기 (가족 공통)
+  use_wallet boolean not null default true,
   invite_code text not null unique
     default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10))
 );
@@ -160,7 +162,7 @@ end $$;
 grant usage on schema public to authenticated;
 grant select on households, members to authenticated;
 -- 가계부 이름만 바꿀 수 있다. 초대 코드는 바꿀 수 없다
-grant update (name) on households to authenticated;
+grant update (name, use_wallet) on households to authenticated;
 create policy rename_home on households for update using (is_member(id)) with check (is_member(id));
 grant select, insert, update, delete
   on categories, methods, recurring, transactions, budgets, loans, assets, balances, charges

@@ -204,8 +204,11 @@ function openVariableBudget() {
 }
 
 // 홈의 지역화폐: 남은 잔액과 이번 달 충전 현황. 잔액을 누르면 내역, 옆 버튼으로 충전
+// 지역화폐 기능을 끄면 고를 수 있는 지출 방법에서도 뺀다. 기록은 그대로 남는다
+const shownMethods = (keepId) => db.methods.filter((m) => store.useWallet || !isWallet(m) || m.id === keepId);
+
 function viewWallets() {
-  return db.methods.filter(isWallet).map((m) => {
+  return shownMethods().filter(isWallet).map((m) => {
     const w = walletState(m, db.charges, db.transactions, month);
     return `<div class="tile wallet">
       <button class="wallet-main" data-act="wallet" data-id="${m.id}">
@@ -732,7 +735,9 @@ function viewManage() {
         <span><b>${r.day}일 ${esc(r.name)}</b><small>${esc([r.category, r.sub, methodName(r.method_id), r.tag].filter(Boolean).join(' · '))}</small></span>
         <span class="end"><strong>${r.variable ? '매달 다름' : won(r.amount)}</strong><button class="link" data-act="edit-rule" data-id="${r.id}">수정</button>${del('recurring', r.id)}</span></li>`).join('')}</ul>
       <button class="soft" data-act="add-rule">고정 항목 추가</button>`, won(sum(rules.filter((r) => r.type === 'expense' && !r.variable))))
-    + block('지출 방법', `<ul class="rows">${db.methods.map((m) => `<li><span><b>${esc(m.name)}</b><small>${m.credit ? `매달 ${m.pay_day}일 결제, ${m.start_day > 1 ? `${m.start_day}일부터 다음 달 ${m.start_day - 1}일까지` : '1일부터 말일까지'}` : isWallet(m) ? `매달 ${won(m.charge_limit)}까지 충전, ${m.charge_bonus}% 적립` : '바로 결제'}</small></span>
+    + block('기능 설정', `<label class="check toggle"><input type="checkbox" data-act="toggle-wallet"${store.useWallet ? ' checked' : ''}>지역화폐 사용</label>
+      <p class="hint">끄면 홈의 지역화폐 칸과 지출 방법에서 숨깁니다. 기록은 지워지지 않고, 다시 켜면 그대로 보입니다.</p>`)
+    + block('지출 방법', `<ul class="rows">${shownMethods().map((m) => `<li><span><b>${esc(m.name)}</b><small>${m.credit ? `매달 ${m.pay_day}일 결제, ${m.start_day > 1 ? `${m.start_day}일부터 다음 달 ${m.start_day - 1}일까지` : '1일부터 말일까지'}` : isWallet(m) ? `매달 ${won(m.charge_limit)}까지 충전, ${m.charge_bonus}% 적립` : '바로 결제'}</small></span>
         <span class="end">${m.credit || isWallet(m) ? `<button class="link" data-act="edit-method" data-id="${m.id}">수정</button>` : ''}${del('methods', m.id)}</span></li>`).join('')}</ul>
       <button class="soft" data-act="add-method">지출 방법 추가</button>`)
     + block('분류', `<dl class="groups">${TYPES.flatMap((type) => majors(type).map((major) => `<div><dt>${esc(major)}</dt><dd><ul class="chips">${db.categories.filter((c) => c.type === type && c.category === major).map((c) => `<li>${esc(c.name)}<button data-act="delete" data-table="categories" data-id="${c.id}" aria-label="${esc(c.name)} 삭제">×</button></li>`).join('')}</ul></dd></div>`)).join('')}</dl>
@@ -787,7 +792,7 @@ function openEntry(entry, rule = false, date = '', group = '') {
     day: { 15: 15, end: 31 }[group] || 1,
     pay_group: group,
     date: date || (monthOf(today) === month ? today : `${month}-01`),
-    method_id: !rule && db.methods.some((m) => m.id === lastMethod) ? lastMethod : '',
+    method_id: !rule && shownMethods().some((m) => m.id === lastMethod) ? lastMethod : '',
   };
   // 분류를 지운 뒤에도 옛 기록의 분류는 그대로 보여 준다
   const keep = (list, value) => (value && !list.includes(value) ? [...list, value] : list);
@@ -811,7 +816,7 @@ function openEntry(entry, rule = false, date = '', group = '') {
         ? `<label>내용<input name="name" value="${esc(t.name)}" placeholder="예: 아파트 관리비" required maxlength="40"></label><label>결제일 (매달 며칠, 31은 말일)<input name="day" type="number" min="1" max="31" value="${t.day}" required></label>`
         :`<label>내용<input name="memo" value="${esc(t.memo)}" maxlength="60" placeholder="비워 두면 소분류로 표시"></label>
            <label>날짜<input name="date" type="date" value="${t.date}" required></label>`}
-      <fieldset><legend>지출 방법</legend><div class="choices">${[{ id: '', name: '선택 안 함' }, ...db.methods].map((m) => `<label><input type="radio" name="method_id" value="${esc(m.id)}"${m.credit ? ' data-credit' : ''}${m.id === (t.method_id || '') ? ' checked' : ''}><span>${esc(m.name)}</span></label>`).join('')}</div></fieldset>
+      <fieldset><legend>지출 방법</legend><div class="choices">${[{ id: '', name: '선택 안 함' }, ...shownMethods(t.method_id)].map((m) => `<label><input type="radio" name="method_id" value="${esc(m.id)}"${m.credit ? ' data-credit' : ''}${m.id === (t.method_id || '') ? ' checked' : ''}><span>${esc(m.name)}</span></label>`).join('')}</div></fieldset>
       ${rule ? '' : `<div class="installment-field"><label>할부 (무이자)<select name="installments">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => `<option value="${n}"${n === (Number(t.installments) || 1) ? ' selected' : ''}>${n === 1 ? '일시불' : `${n}개월`}</option>`).join('')}</select></label>
         <p class="hint" data-slot="installment">${installmentNote(Number(t.amount), Number(t.installments))}</p></div>`}
       <label>태그<input name="tag" list="tag-list" value="${esc(t.tag)}" maxlength="20"></label>
@@ -970,6 +975,12 @@ document.addEventListener('click', (event) => {
   if (act === 'password') openPassword();
   if (act === 'invite') openInvite();
   if (act === 'rename-home') openRename();
+  if (act === 'toggle-wallet') {
+    const on = el.checked;
+    run(async () => {
+      try { await store.setUseWallet(on); } finally { render(); }
+    }, on ? '지역화폐를 켰습니다.' : '지역화폐를 껐습니다.');
+  }
   if (act === 'copy-code') copyText(store.home.invite_code, '초대 코드를 복사했습니다.');
   if (act === 'copy-invite') { sheet.close(); copyText(inviteText(), '초대 링크를 복사했습니다.'); }
   if (act === 'share-invite') {

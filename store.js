@@ -27,6 +27,8 @@ function localStore() {
   const write = (db) => localStorage.setItem(KEY, JSON.stringify(db));
   return {
     mode: 'local',
+    get useWallet() { return localStorage.getItem('gagyebu.useWallet') !== 'off'; },
+    async setUseWallet(on) { localStorage.setItem('gagyebu.useWallet', on ? 'on' : 'off'); },
     async load() { return read(); },
     async insert(table, row) {
       const db = read();
@@ -113,7 +115,7 @@ async function cloudStore() {
     async findHome() {
       const session = await this.session();
       const rows = ok(await sb.from('members')
-        .select('household_id, display_name, households(name, invite_code)')
+        .select('household_id, display_name, households(name, invite_code, use_wallet)')
         .eq('user_id', session.user.id).limit(1));
       home = rows[0]
         ? { household_id: rows[0].household_id, display_name: rows[0].display_name, ...rows[0].households }
@@ -128,6 +130,12 @@ async function cloudStore() {
     },
     async joinHome(code, displayName) {
       ok(await sb.rpc('join_household', { p_code: code, p_display_name: displayName }));
+    },
+    get useWallet() { return home?.use_wallet !== false; },
+    async setUseWallet(on) {
+      const rows = ok(await sb.from('households').update({ use_wallet: on }).eq('id', home.household_id).select('use_wallet'));
+      if (!rows.length) throw new Error('설정을 바꿀 권한이 없습니다');
+      home = { ...home, use_wallet: on };
     },
     async renameHome(name) {
       const rows = ok(await sb.from('households').update({ name }).eq('id', home.household_id).select('name'));

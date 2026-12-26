@@ -292,6 +292,8 @@ button.invite { width: 100%; background: var(--ink); color: #fff; border-radius:
 .share > .sheet-head + * { margin-top: 6px; }
 .share .sheet-head button { background: none; }
 .share .primary { min-height: 52px; }
+.toggle { justify-content: space-between; flex-direction: row-reverse; min-height: 48px; font-size: 1rem; }
+.toggle input { width: 22px; height: 22px; }
 .home .budget { justify-items: start; padding: 16px 20px; gap: 6px; }
 .budget strong { font-size: 1.6rem; }
 .budget .gauge { justify-self: stretch; }
