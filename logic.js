@@ -257,12 +257,12 @@ function csvCell(value) {
 
 export function toCsv(txs, methods) {
   const methodName = new Map(methods.map((m) => [m.id, m.name]));
-  const head = ['날짜', '내용', '금액', '구분', '대분류', '소분류', '지출 방법', '태그', '입력한 사람', '할부(개월)'];
+  const head = ['날짜', '내용', '금액', '구분', '대분류', '소분류', '지출 방법', '입력한 사람', '할부(개월)'];
   const body = [...txs]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((t) => [
       t.date, t.memo || '', Number(t.amount), TYPE_LABEL[t.type], t.category, t.sub || '',
-      methodName.get(t.method_id) || '', t.tag || '', t.author || '',
+      methodName.get(t.method_id) || '', t.author || '',
       Number(t.installments) > 1 ? Number(t.installments) : '',
     ]);
   // BOM이 있어야 엑셀에서 한글이 깨지지 않는다

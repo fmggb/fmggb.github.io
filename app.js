@@ -471,7 +471,7 @@ const itemRow = (t) => `<li><button class="item" data-act="edit" data-id="${t.id
   ${icon(t.category)}
   <span class="what"><b class="${t.type}">${t.type === 'income' ? '+' : '-'}${won(t.amount)}</b>
     <small>${esc([t.memo || t.sub || t.category, methodName(t.method_id), t.author].filter(Boolean).join(' · '))}</small></span>
-  ${t.count > 1 ? `<span class="tag">할부 ${t.turn}/${t.count}</span>` : ''}${t.type === 'saving' ? '<span class="tag">저축</span>' : ''}${t.tag ? `<span class="tag">${esc(t.tag)}</span>` : ''}
+  ${t.count > 1 ? `<span class="tag">할부 ${t.turn}/${t.count}</span>` : ''}${t.type === 'saving' ? '<span class="tag">저축</span>' : ''}
 </button></li>`;
 
 function viewList(s) {
@@ -619,13 +619,14 @@ function viewStats(s) {
   const before = monthSummary(db.spread, addMonths(month, -1)).expense;
   const diff = s.expense - before;
   const note = before && diff ? `지난달 전체보다 ${won(Math.abs(diff))} ${diff > 0 ? '더' : '덜'} 썼어요` : '';
-  return block('', `${hero(`${monthNo(month)}월에 쓴 돈`, s.expense, note)}`)
+  return block('', `${hero(`${monthNo(month)}월에 쓴 돈`, s.expense, note)}
+      <dl class="trio">${[['수입', s.income, 'income'], ['고정지출', s.fixed], ['비고정지출', s.variable]].map(([k, v, cls]) => `<div><dt>${k}</dt><dd class="${cls || ''}">${won(v)}</dd></div>`).join('')}</dl>`)
     + block('카테고리별 소비', viewCategories(variable), won(s.variable))
     + block('소비 달력', `${viewCalendar(variable)}<p class="hint">고정지출은 뺀 금액입니다.</p>`, freeDays(variable))
     + block('고정지출', bars(groupSum(expense.filter((t) => t.category === FIXED), (t) => t.sub), '이 달의 고정지출이 없습니다.'), won(s.fixed))
     + viewSaving(s)
     + block('지출 방법별', bars(groupSum(s.rows.filter((t) => t.type !== 'income'), (t) => methodName(t.method_id)), '지출 기록이 없습니다.'))
-    + block('태그별', bars(groupSum(s.rows, (t) => t.tag), '태그를 단 기록이 없습니다.'))
+
     + block('저축률', `<p class="big">${s.savingRate === null ? '수입을 적으면 계산합니다' : `${s.savingRate}%`}</p>`)
     + viewYear();
 }
@@ -732,7 +733,7 @@ function viewManage() {
   return account
     + block('결제일 관리', `<p class="hint">정한 날짜가 지나면 앱을 열 때 자동으로 기록됩니다.</p>
       <ul class="rows">${rules.map((r) => `<li>
-        <span><b>${r.day}일 ${esc(r.name)}</b><small>${esc([r.category, r.sub, methodName(r.method_id), r.tag].filter(Boolean).join(' · '))}</small></span>
+        <span><b>${r.day}일 ${esc(r.name)}</b><small>${esc([r.category, r.sub, methodName(r.method_id)].filter(Boolean).join(' · '))}</small></span>
         <span class="end"><strong>${r.variable ? '매달 다름' : won(r.amount)}</strong><button class="link" data-act="edit-rule" data-id="${r.id}">수정</button>${del('recurring', r.id)}</span></li>`).join('')}</ul>
       <button class="soft" data-act="add-rule">고정 항목 추가</button>`, won(sum(rules.filter((r) => r.type === 'expense' && !r.variable))))
     + block('기능 설정', `<label class="check toggle"><input type="checkbox" data-act="toggle-wallet"${store.useWallet ? ' checked' : ''}>지역화폐 사용</label>
@@ -799,7 +800,7 @@ function openEntry(entry, rule = false, date = '', group = '') {
   const categories = keep(majors(t.type), t.category);
   const category = categories.includes(t.category) ? t.category : '';
   const subList = keep(subs(t.type, category), t.sub);
-  const tags = unique([...db.transactions, ...db.recurring].map((x) => x.tag).filter(Boolean));
+
 
   openSheet(`
     <form data-form="${rule ? 'rule' : 'entry'}" data-id="${entry?.id || ''}"${entry?.pay_group || group ? ' data-picked="1"' : ''}>
@@ -819,8 +820,8 @@ function openEntry(entry, rule = false, date = '', group = '') {
       <fieldset><legend>지출 방법</legend><div class="choices">${[{ id: '', name: '선택 안 함' }, ...shownMethods(t.method_id)].map((m) => `<label><input type="radio" name="method_id" value="${esc(m.id)}"${m.credit ? ' data-credit' : ''}${m.id === (t.method_id || '') ? ' checked' : ''}><span>${esc(m.name)}</span></label>`).join('')}</div></fieldset>
       ${rule ? '' : `<div class="installment-field"><label>할부 (무이자)<select name="installments">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => `<option value="${n}"${n === (Number(t.installments) || 1) ? ' selected' : ''}>${n === 1 ? '일시불' : `${n}개월`}</option>`).join('')}</select></label>
         <p class="hint" data-slot="installment">${installmentNote(Number(t.amount), Number(t.installments))}</p></div>`}
-      <label>태그<input name="tag" list="tag-list" value="${esc(t.tag)}" maxlength="20"></label>
-      <datalist id="tag-list">${tags.map((x) => option(x, x)).join('')}</datalist>
+
+
       ${!rule && entry?.id ? `<button type="button" class="soft" data-act="copy" data-id="${entry.id}">이 내역 복사해서 새로 등록</button>` : ''}
       ${sheetFoot(rule ? 'recurring' : 'transactions', entry?.id)}
     </form>`);
@@ -1098,7 +1099,7 @@ document.addEventListener('submit', (event) => {
 
   const base = {
     type: data.type, amount: Number(data.amount.replace(/\D/g, '')), category: data.category || '', sub: data.sub || '',
-    method_id: data.method_id || null, tag: data.tag.trim(),
+    method_id: data.method_id || null,
   };
   const variable = kind === 'rule' && base.category === FIXED && data.variable === 'on';
   if (!base.amount && !variable) return toast('금액을 1원 이상 적어 주세요.');
