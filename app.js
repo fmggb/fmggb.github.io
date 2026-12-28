@@ -65,6 +65,8 @@ const weekday = (date) => '일월화수목금토'[new Date(`${date}T00:00`).getD
 const option = (value, label, selected) =>
   `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
 const unique = (list) => [...new Set(list)];
+// 대출 상환은 현금으로만 낸다
+const cashMethod = () => db.methods.find((m) => m.name === '현금');
 const methodName = (id) => db.methods.find((m) => m.id === id)?.name || '';
 const majors = (type) => unique(db.categories.filter((c) => c.type === type).map((c) => c.category));
 const subs = (type, category) => db.categories.filter((c) => c.type === type && c.category === category).map((c) => c.name);
@@ -832,7 +834,10 @@ function openEntry(entry, rule = false, date = '', group = '') {
         ? `<label>내용<input name="name" value="${esc(t.name)}" placeholder="예: 아파트 관리비" required maxlength="40"></label><label>결제일 (매달 며칠, 31은 말일)<input name="day" type="number" min="1" max="31" value="${t.day}" required></label>`
         :`<label>내용<input name="memo" value="${esc(t.memo)}" maxlength="60" placeholder="비워 두면 소분류나 대출 이름으로 표시"></label>
            <label>날짜<input name="date" type="date" value="${t.date}" required></label>`}
-      <fieldset><legend>지출 방법</legend><div class="choices">${[{ id: '', name: '선택 안 함' }, ...shownMethods(t.method_id)].map((m) => `<label><input type="radio" name="method_id" value="${esc(m.id)}"${m.credit ? ' data-credit' : ''}${m.id === (t.method_id || '') ? ' checked' : ''}><span>${esc(m.name)}</span></label>`).join('')}</div></fieldset>
+      ${rule ? '' : `<fieldset class="loan-field"><legend>지출 방법</legend>${cashMethod()
+    ? `<div class="choices"><label><input type="radio" name="repay_method" checked><span>${esc(cashMethod().name)}</span></label></div>`
+    : '<p class="hint">지출 방법에 "현금"이 없어 지출 방법 없이 저장합니다.</p>'}</fieldset>`}
+      <fieldset class="cat-field"><legend>지출 방법</legend><div class="choices">${[{ id: '', name: '선택 안 함' }, ...shownMethods(t.method_id)].map((m) => `<label><input type="radio" name="method_id" value="${esc(m.id)}"${m.credit ? ' data-credit' : ''}${m.id === (t.method_id || '') ? ' checked' : ''}><span>${esc(m.name)}</span></label>`).join('')}</div></fieldset>
       ${rule ? '' : `<div class="installment-field"><label>할부 (무이자)<select name="installments">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => `<option value="${n}"${n === (Number(t.installments) || 1) ? ' selected' : ''}>${n === 1 ? '일시불' : `${n}개월`}</option>`).join('')}</select></label>
         <p class="hint" data-slot="installment">${installmentNote(Number(t.amount), Number(t.installments))}</p></div>`}
 
@@ -1131,7 +1136,7 @@ document.addEventListener('submit', (event) => {
   const variable = kind === 'rule' && base.category === FIXED && data.variable === 'on';
   const repeat = kind === 'entry' && !id && base.type === 'expense' && base.category === FIXED ? data.repeat || '' : '';
   const loan = base.type === 'repay' ? db.loans.find((l) => l.id === data.loan_id) : null;
-  if (base.type === 'repay') Object.assign(base, { category: REPAY_CATEGORY, sub: loan?.name || '' });
+  if (base.type === 'repay') Object.assign(base, { category: REPAY_CATEGORY, sub: loan?.name || '', method_id: cashMethod()?.id || null });
   if (!base.amount && !variable && repeat !== 'wait') return toast('금액을 1원 이상 적어 주세요.');
   if (!base.category) return toast('대분류를 골라 주세요.');
   if (base.type === 'repay') {
@@ -1165,7 +1170,8 @@ document.addEventListener('submit', (event) => {
   // 상환이 아니게 고친 기록은 대출 연결을 지운다
   if (loan) row.loan_id = loan.id;
   else if (db.transactions.find((t) => t.id === id)?.loan_id) row.loan_id = null;
-  if (!id) localStorage.setItem(METHOD_KEY, row.method_id || '');
+  // 상환의 현금은 다음 지출의 기본값으로 기억하지 않는다
+  if (!id && !loan) localStorage.setItem(METHOD_KEY, row.method_id || '');
   // 금액, 카드, 할부가 바뀌면 선결제 표시는 지운다
   const old = db.transactions.find((t) => t.id === id);
   if (old && (Number(old.amount) !== row.amount || old.method_id !== row.method_id || (Number(old.installments) || 1) !== row.installments)) row.prepaid = [];
