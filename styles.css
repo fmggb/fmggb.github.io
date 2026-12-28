@@ -57,6 +57,10 @@ header { position: sticky; top: 0; z-index: 3; background: var(--bg); }
 .title { display: flex; align-items: center; gap: 8px; padding: 14px 12px 8px 20px; }
 .title h1 { font-size: 1.5rem; letter-spacing: -.02em; }
 .title .grow { margin-right: auto; }
+.title h1 { white-space: nowrap; }
+.title > button { flex: none; }
+/* 좁은 화면에서는 긴 이름만 …으로 줄인다 */
+.title .home-name { min-width: 0; margin-right: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; color: var(--muted); }
 .title .year { color: var(--muted); font-size: .875rem; font-weight: 400; letter-spacing: 0; }
 .title button { font-size: 1.7rem; width: 44px; padding: 0; line-height: 1; }
 .title .pick { display: flex; align-items: center; gap: 8px; width: auto; min-height: 44px; font: inherit; }

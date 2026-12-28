@@ -140,9 +140,11 @@ function render() {
     year: () => `<h1 class="grow">${month.slice(0, 4)}년 통계</h1>${step(-12, '이전 해', '‹')}${step(12, '다음 해', '›')}`,
   }[section] || (() => `<h1 class="grow"><button class="pick" data-act="pick-month" aria-haspopup="dialog">${monthNo(month)}월${section === 'home' ? '' : ` ${title}`}
       <span class="year">${month.slice(0, 4)}</span><i aria-hidden="true">▾</i></button></h1>${step(-1, '이전 달', '‹')}${step(1, '다음 달', '›')}`);
+  // 홈에서는 연·월 왼쪽에 가계부 이름을 보여 준다
+  const homeName = section === 'home' && store.home?.name ? `<p class="home-name">${esc(store.home.name)}</p>` : '';
   app.innerHTML = `
     <header>
-      <div class="title">${heading()}</div>
+      <div class="title">${homeName}${heading()}</div>
       ${tabs.length > 1 ? `<div class="tabs">${tabs.map(([id, label]) => `<button data-act="tab" data-tab="${id}"${tab === id ? ' aria-current="page"' : ''}>${label}</button>`).join('')}</div>` : ''}
     </header>
     <main>${views[tab]()}</main>
