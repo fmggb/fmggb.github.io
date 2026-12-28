@@ -74,7 +74,7 @@ create table transactions (
   id uuid primary key default gen_random_uuid(),
   household_id uuid not null references households on delete cascade,
   date date not null,
-  type text not null check (type in ('expense', 'income', 'saving')),
+  type text not null check (type in ('expense', 'income', 'saving', 'repay')),
   amount bigint not null check (amount > 0),
   category text not null,
   sub text not null default '',
@@ -122,6 +122,9 @@ create table assets (
   name text not null,
   memo text not null default ''
 );
+
+-- 상환 기록이 갚은 대출
+alter table transactions add column loan_id uuid references loans on delete set null;
 
 -- 대출과 자산의 달별 잔액
 create table balances (

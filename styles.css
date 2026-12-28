@@ -162,6 +162,8 @@ main > .block:last-child { border-bottom: 0; }
 
 /* 고정지출이 아니면 묶음을, 신용카드가 아니면 할부를 숨긴다 */
 form:not(:has([name='category'][value='고정지출']:checked)) .fixed-field { display: none; }
+form:not(:has([name='type'][value='repay']:checked)) .loan-field,
+form:has([name='type'][value='repay']:checked) .cat-field { display: none; }
 form:not(:has([name='method_id'][data-credit]:checked)) .installment-field,
 form:not(:has([name='type'][value='expense']:checked)) .installment-field { display: none; }
 
@@ -288,6 +290,7 @@ label input, label select { margin-top: 4px; font-size: 1rem; color: var(--ink);
 .choices input, .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; margin: 0; }
 .choices span { display: block; background: var(--soft); border: 1px solid transparent; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
 .choices :checked + span { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.choices :checked + span small { color: inherit; }
 .seg { display: flex; gap: 4px; background: var(--soft); border-radius: 12px; padding: 4px; }
 .seg label { flex: 1; text-align: center; }
 .seg span { display: block; border-radius: 9px; padding: 8px; color: var(--muted); cursor: pointer; }

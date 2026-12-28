@@ -3,7 +3,7 @@ import { APP_URL } from './config.js';
 import {
   FIXED, TYPE_LABEL, ASSET_CATEGORIES, addMonths, cardBill, daysIn, dueRecurring, groupSum,
   monthOf, monthSummary, pad, sum, toCsv, toDate, worth, compareSpend,
-  PASSWORD_RULE, strongPassword, PAY_GROUPS, fixedPlan, installmentShare, payGroup, spreadInstallments, bonusFor, cashLeft, isWallet, walletState, isHolidayMonth,
+  loanBalance, loanBase, PASSWORD_RULE, strongPassword, PAY_GROUPS, fixedPlan, installmentShare, payGroup, spreadInstallments, bonusFor, cashLeft, isWallet, walletState, isHolidayMonth,
 } from './logic.js';
 
 const app = document.querySelector('#app');
@@ -28,8 +28,11 @@ const SECTIONS = {
   year: { title: '통계', tabs: [['year', '연간 통계']] }, // 아래 메뉴에는 없고 월 선택 창에서 들어간다
 };
 const TYPES = ['expense', 'income', 'saving'];
+// 상환은 분류 대신 대출을 고르므로 기록 창에만 있다
+const ENTRY_TYPES = [...TYPES, 'repay'];
+const REPAY_CATEGORY = '대출상환';
 const ICONS = {
-  수입: '💰', 저축: '🏦', 고정지출: '📌', 식비: '🍚', 용돈: '💸', 생활용품: '🧺', '의복/미용': '👕',
+  대출상환: '💳', 수입: '💰', 저축: '🏦', 고정지출: '📌', 식비: '🍚', 용돈: '💸', 생활용품: '🧺', '의복/미용': '👕',
   육아비: '🍼', 건강: '💊', 경조사: '💐', 교통비: '🚌', '문화/여행': '🎬', 기부: '🙏',
   투자: '📈', 청약: '🏠', 노후대비: '🌱', 보증금: '🔑', 부동산: '🏢', 기타: '📦',
 };
@@ -472,7 +475,7 @@ const itemRow = (t) => `<li><button class="item" data-act="edit" data-id="${t.id
   ${icon(t.category)}
   <span class="what"><b class="${t.type}">${t.type === 'income' ? '+' : '-'}${won(t.amount)}</b>
     <small>${esc([t.memo || t.sub || t.category, methodName(t.method_id), t.author].filter(Boolean).join(' · '))}</small></span>
-  ${t.count > 1 ? `<span class="tag">할부 ${t.turn}/${t.count}</span>` : ''}${t.type === 'saving' ? '<span class="tag">저축</span>' : ''}
+  ${t.count > 1 ? `<span class="tag">할부 ${t.turn}/${t.count}</span>` : ''}${t.type === 'saving' || t.type === 'repay' ? `<span class="tag">${TYPE_LABEL[t.type]}</span>` : ''}
 </button></li>`;
 
 function viewList(s) {
@@ -487,7 +490,7 @@ function viewList(s) {
     </section>`;
   }).join('');
   return block('', `${hero(`${monthNo(month)}월에 쓴 돈`, s.expense)}
-      ${lines([['수입', `+${won(s.income)}`, 'income'], ['저축', won(s.saving)], ...(cash.charged ? [['지역화폐 충전', won(cash.charged)]] : []), ['남은 돈', won(cash.left), cash.left < 0 ? 'minus' : '']])}
+      ${lines([['수입', `+${won(s.income)}`, 'income'], ['저축', won(s.saving)], ...(s.repay ? [['대출 상환', won(s.repay)]] : []), ...(cash.charged ? [['지역화폐 충전', won(cash.charged)]] : []), ['남은 돈', won(cash.left), cash.left < 0 ? 'minus' : '']])}
       ${viewBills()}`)
     + block('', list || '<p class="empty">이 달의 기록이 없습니다. 아래 "기록하기"를 눌러 첫 항목을 남겨 보세요.</p>');
 }
@@ -566,7 +569,7 @@ function viewYear() {
     <div class="chart">${months.map((x) => `<div title="${monthLabel(x.m)} 수입 ${won(x.income)}, 저축 ${won(x.saving)}, 지출 ${won(x.expense)}">
       <div class="cols">${['income', 'saving', 'expense'].map((k) => `<i class="${k}" style="height:${(x[k] / max) * 100}%"></i>`).join('')}</div>
       <span>${monthNo(x.m)}</span></div>`).join('')}</div>
-    ${lines([['총 수입', won(total('income'))], ['총 저축', won(total('saving'))], ['총 지출', won(total('expense'))]])}`);
+    ${lines([['총 수입', won(total('income'))], ['총 저축', won(total('saving'))], ...(total('repay') ? [['총 상환', won(total('repay'))]] : []), ['총 지출', won(total('expense'))]])}`);
 }
 
 // 월 선택 창: 열두 달을 지출과 함께 보여 주고, 아래에서 그해 통계로 넘어간다
@@ -715,6 +718,7 @@ function viewLoans() {
         <strong>${l.balance === 0 ? '상환 완료' : balanceText(l)}</strong></div>
       ${paid === null ? '' : `<div class="gauge"><i style="width:${paid}%"></i></div><p class="hint">처음 ${won(principal)} 중 ${paid}% 갚음</p>`}
       ${lines(facts.map(([k, v]) => [k, esc(v)]))}
+      ${l.balance > 0 ? `<button class="soft" data-act="repay" data-id="${l.id}">상환 기록하기</button>` : ''}
       <button class="soft" data-act="edit-loan" data-id="${l.id}">잔액·정보 수정</button>`);
   }).join('');
 }
@@ -751,7 +755,8 @@ function viewManage() {
         <input name="name" placeholder="소분류" aria-label="소분류" required maxlength="20">
         <button class="primary">분류 추가</button>
       </form>
-      <datalist id="major-list">${unique(db.categories.map((c) => c.category)).map((m) => option(m, m)).join('')}</datalist>`)
+      <datalist id="major-list">${unique(db.categories.map((c) => c.category)).map((m) => option(m, m)).join('')}</datalist>
+      <p class="hint">상환은 자산의 대출 목록에서 고르므로 분류를 따로 만들지 않습니다.</p>`)
     + block('엑셀로 내보내기', `<p class="hint">엑셀에서 바로 열 수 있는 CSV 파일을 받습니다.</p>
       <div class="inline">
         <button class="soft" data-act="export" data-range="month">${monthNo(month)}월만 받기</button>
@@ -800,27 +805,32 @@ function openEntry(entry, rule = false, date = '', group = '') {
   };
   // 분류를 지운 뒤에도 옛 기록의 분류는 그대로 보여 준다
   const keep = (list, value) => (value && !list.includes(value) ? [...list, value] : list);
-  const categories = keep(majors(t.type), t.category);
+  const categories = t.type === 'repay' ? [] : keep(majors(t.type), t.category);
   const category = categories.includes(t.category) ? t.category : '';
-  const subList = keep(subs(t.type, category), t.sub);
-
-
+  const subList = t.type === 'repay' ? [] : keep(subs(t.type, category), t.sub);
+  const loanChoices = db.loans.map((l) => {
+    const left = loanBalance(db.balances, db.transactions.filter((x) => x.id !== entry?.id), l.id, monthOf(t.date || today));
+    return [l.id, `${esc(l.name)}${left === null ? '' : ` <small>남은 ${won(left)}</small>`}`];
+  });
   openSheet(`
     <form data-form="${rule ? 'rule' : 'entry'}" data-id="${entry?.id || ''}"${entry?.pay_group || group ? ' data-picked="1"' : ''}>
-      ${sheetHead(rule ? `고정 항목 ${entry ? '수정' : '추가'}` : entry?.id ? '기록 수정' : entry ? '복사해서 기록하기' : '기록하기')}
-      <fieldset class="seg"><legend class="sr">구분</legend>${choices('type', TYPES.map((v) => [v, TYPE_LABEL[v]]), t.type)}</fieldset>
+      ${sheetHead(rule ? `고정 항목 ${entry ? '수정' : '추가'}` : entry?.id ? '기록 수정' : entry && !entry.fresh ? '복사해서 기록하기' : '기록하기')}
+      <fieldset class="seg"><legend class="sr">구분</legend>${choices('type', (rule ? TYPES : ENTRY_TYPES).map((v) => [v, TYPE_LABEL[v]]), t.type)}</fieldset>
       <label class="money"><span class="sr">금액</span>
         <input name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${t.amount ? Number(t.amount).toLocaleString('ko-KR') : ''}"${rule && t.variable ? '' : ' required'} autofocus><b>원</b></label>
       ${rule ? `<div class="fixed-field"><label class="check"><input type="checkbox" name="variable"${t.variable ? ' checked' : ''}>금액이 매달 달라요</label>
         <p class="hint">체크하면 금액은 비워 두어도 됩니다. 매달 금액을 넣으면 기록됩니다.</p></div>` : ''}
-      <fieldset><legend>대분류</legend><div class="choices" data-slot="category">${categoryChoices(categories, category)}</div></fieldset>
-      <fieldset><legend>소분류</legend><div class="choices" data-slot="sub">${subChoices(subList, t.sub)}</div></fieldset>
+      ${rule ? '' : `<fieldset class="loan-field"><legend>어느 대출을 갚나요</legend>${loanChoices.length
+    ? `<div class="choices">${choices('loan_id', loanChoices, t.loan_id || (loanChoices.length === 1 ? loanChoices[0][0] : ''))}</div>`
+    : '<p class="hint">아직 적은 대출이 없습니다. 자산의 대출 탭에서 먼저 추가해 주세요.</p>'}</fieldset>`}
+      <fieldset class="cat-field"><legend>대분류</legend><div class="choices" data-slot="category">${categoryChoices(categories, category)}</div></fieldset>
+      <fieldset class="cat-field"><legend>소분류</legend><div class="choices" data-slot="sub">${subChoices(subList, t.sub)}</div></fieldset>
       <fieldset class="fixed-field"><legend>어느 월급에서 나가나요</legend><div class="choices">${choices('pay_group', PAY_GROUPS, payGroup(rule ? t : { pay_group: t.pay_group, date: t.date }))}</div></fieldset>
       ${!rule && !entry?.id ? `<fieldset class="fixed-field"><legend>다음 달에도 나가나요</legend><div class="choices">${choices('repeat', [['', '이번만'], ['same', '매달 같은 금액'], ['wait', '매달 입력 대기']], '')}</div>
         <p class="hint">입력 대기는 금액이 매달 다를 때 고릅니다. 아직 금액을 모르면 비워 두고 저장하세요.</p></fieldset>` : ''}
       ${rule
         ? `<label>내용<input name="name" value="${esc(t.name)}" placeholder="예: 아파트 관리비" required maxlength="40"></label><label>결제일 (매달 며칠, 31은 말일)<input name="day" type="number" min="1" max="31" value="${t.day}" required></label>`
-        :`<label>내용<input name="memo" value="${esc(t.memo)}" maxlength="60" placeholder="비워 두면 소분류로 표시"></label>
+        :`<label>내용<input name="memo" value="${esc(t.memo)}" maxlength="60" placeholder="비워 두면 소분류나 대출 이름으로 표시"></label>
            <label>날짜<input name="date" type="date" value="${t.date}" required></label>`}
       <fieldset><legend>지출 방법</legend><div class="choices">${[{ id: '', name: '선택 안 함' }, ...shownMethods(t.method_id)].map((m) => `<label><input type="radio" name="method_id" value="${esc(m.id)}"${m.credit ? ' data-credit' : ''}${m.id === (t.method_id || '') ? ' checked' : ''}><span>${esc(m.name)}</span></label>`).join('')}</div></fieldset>
       ${rule ? '' : `<div class="installment-field"><label>할부 (무이자)<select name="installments">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => `<option value="${n}"${n === (Number(t.installments) || 1) ? ' selected' : ''}>${n === 1 ? '일시불' : `${n}개월`}</option>`).join('')}</select></label>
@@ -894,6 +904,7 @@ function saveHolding(form, data) {
     }
     : { category: data.category, name: trim(data.name), memo: trim(data.memo) };
   const at = month;
+  const entered = (owner) => (table === 'loans' ? loanBase(data.balance, db.transactions, owner, at) : Number(data.balance));
   sheet.close();
   return change(async () => {
     let owner = id;
@@ -901,8 +912,8 @@ function saveHolding(form, data) {
     else owner = await store.insert(table, row);
     if (data.balance === '') return;
     const old = db.balances.find((b) => b[key] === owner && b.month === at);
-    if (old) await store.update('balances', old.id, { amount: Number(data.balance) });
-    else await store.insert('balances', { [key]: owner, month: at, amount: Number(data.balance) });
+    if (old) await store.update('balances', old.id, { amount: entered(owner) });
+    else await store.insert('balances', { [key]: owner, month: at, amount: entered(owner) });
   }, '저장했습니다.');
 }
 
@@ -943,8 +954,8 @@ document.addEventListener('click', (event) => {
   if (act === 'variable-budget') openVariableBudget();
   if (act === 'copy') {
     // 고정 항목 연결과 선결제 표시는 빼고, 날짜는 오늘로
-    const { type, category, sub, amount, method_id, memo, tag, installments, pay_group } = db.transactions.find((t) => t.id === id);
-    openEntry({ type, category, sub, amount, method_id, memo, tag, installments, pay_group, date: toDate(new Date()) });
+    const { type, category, sub, amount, method_id, memo, tag, installments, pay_group, loan_id } = db.transactions.find((t) => t.id === id);
+    openEntry({ type, category, sub, amount, method_id, memo, tag, installments, pay_group, loan_id, date: toDate(new Date()) });
   }
   if (act === 'adjust') openAdjust(db.methods.find((m) => m.id === id));
   if (act === 'fixed-tab') { fixedTab = fixedTab === el.dataset.group ? '' : el.dataset.group; render(); }
@@ -965,6 +976,10 @@ document.addEventListener('click', (event) => {
     sheet.close(); render(); scrollTo(0, 0);
   }
   if (act === 'add') openEntry();
+  if (act === 'repay') {
+    const today = toDate(new Date());
+    openEntry({ fresh: true, type: 'repay', loan_id: id, date: monthOf(today) === month ? today : `${month}-01` });
+  }
   if (act === 'add-rule') openEntry(null, true);
   if (act === 'add-method') openMethod();
   if (act === 'edit-method') openMethod(db.methods.find((m) => m.id === id));
@@ -1115,8 +1130,22 @@ document.addEventListener('submit', (event) => {
   };
   const variable = kind === 'rule' && base.category === FIXED && data.variable === 'on';
   const repeat = kind === 'entry' && !id && base.type === 'expense' && base.category === FIXED ? data.repeat || '' : '';
+  const loan = base.type === 'repay' ? db.loans.find((l) => l.id === data.loan_id) : null;
+  if (base.type === 'repay') Object.assign(base, { category: REPAY_CATEGORY, sub: loan?.name || '' });
   if (!base.amount && !variable && repeat !== 'wait') return toast('금액을 1원 이상 적어 주세요.');
   if (!base.category) return toast('대분류를 골라 주세요.');
+  if (base.type === 'repay') {
+    // 열린 창 위에서는 안내가 가려지므로 금액 칸의 안내로 띄운다
+    const fail = (message) => {
+      const input = form.elements.amount;
+      input.setCustomValidity(message);
+      input.reportValidity();
+      input.addEventListener('input', () => input.setCustomValidity(''), { once: true });
+    };
+    if (!loan) return fail('갚을 대출을 골라 주세요.');
+    const left = loanBalance(db.balances, db.transactions.filter((t) => t.id !== id), loan.id, monthOf(data.date));
+    if (left !== null && base.amount > left) return fail(`남은 대출은 ${won(left)}입니다.`);
+  }
   sheet.close();
   const group = base.category === FIXED ? data.pay_group || '' : '';
   if (kind === 'rule') {
@@ -1133,6 +1162,9 @@ document.addEventListener('submit', (event) => {
     installments: credit && base.type === 'expense' ? Number(data.installments) : 1,
   };
   month = monthOf(row.date);
+  // 상환이 아니게 고친 기록은 대출 연결을 지운다
+  if (loan) row.loan_id = loan.id;
+  else if (db.transactions.find((t) => t.id === id)?.loan_id) row.loan_id = null;
   if (!id) localStorage.setItem(METHOD_KEY, row.method_id || '');
   // 금액, 카드, 할부가 바뀌면 선결제 표시는 지운다
   const old = db.transactions.find((t) => t.id === id);
@@ -1151,10 +1183,12 @@ document.addEventListener('submit', (event) => {
       if (row.amount) await store.insert('transactions', { ...row, recurring_id: ruleId, recurring_month: month });
     }, row.amount ? '저장하고 매달 항목으로 등록했습니다.' : '입력 대기로 등록했습니다.');
   }
+  // 남은 금액을 더 나중 달에 직접 적었다면, 앞선 달의 상환은 이미 반영된 것으로 본다
+  const settled = loan && db.balances.some((b) => b.loan_id === loan.id && b.month > month);
   return change(async () => {
     await save('transactions', row);
     if (rule && group && db.recurring.some((r) => r.id === rule)) await store.update('recurring', rule, { pay_group: group });
-  }, '저장했습니다.');
+  }, settled ? '저장했습니다. 이후 달에 남은 금액을 직접 적어 두어 현재 잔액은 그대로입니다.' : '저장했습니다.');
 });
 
 /* ---------- 로그인 (가족 연동 모드) ---------- */

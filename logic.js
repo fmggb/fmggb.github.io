@@ -21,12 +21,14 @@ export function monthSummary(txs, month) {
   const of = (type) => rows.filter((t) => t.type === type);
   const income = sum(of('income'));
   const saving = sum(of('saving'));
+  // 대출 상환은 지출(소비)에 넣지 않고, 남은 돈에서만 뺀다
+  const repay = sum(of('repay'));
   const expense = sum(of('expense'));
   const fixed = sum(of('expense').filter((t) => t.category === FIXED));
   return {
-    rows, income, saving, expense, fixed,
+    rows, income, saving, repay, expense, fixed,
     variable: expense - fixed,
-    balance: income - saving - expense,
+    balance: income - saving - expense - repay,
     // 수입이 없으면 저축률을 계산하지 않는다
     savingRate: income ? Math.round((saving / income) * 100) : null,
   };
@@ -229,11 +231,28 @@ export function balanceAt(balances, key, id, month) {
   return found ? Number(found.amount) : null;
 }
 
-export function worth({ loans, assets, balances }, month) {
-  const withBalance = (list, key) => list.map((x) => ({ ...x, balance: balanceAt(balances, key, x.id, month) }));
+const repayments = (transactions, id) => transactions.filter((t) => t.type === 'repay' && t.loan_id === id);
+
+// 대출의 남은 금액: 가장 최근에 직접 적은 금액에서, 적은 달부터 month까지의 상환을 뺀다
+export function loanBalance(balances, transactions, id, month) {
+  let base = null;
+  for (const b of balances) {
+    if (b.loan_id === id && b.month <= month && (!base || b.month > base.month)) base = b;
+  }
+  if (!base) return null;
+  const paid = sum(repayments(transactions, id)
+    .filter((t) => monthOf(t.date) >= base.month && monthOf(t.date) <= month));
+  return Math.max(0, Number(base.amount) - paid);
+}
+
+// 남은 금액을 직접 적을 때 저장할 값. 그 달의 상환을 더해 두어야 화면에 적은 금액이 그대로 보인다
+export const loanBase = (entered, transactions, id, month) => Number(entered)
+  + sum(repayments(transactions, id).filter((t) => monthOf(t.date) === month));
+
+export function worth({ loans, assets, balances, transactions = [] }, month) {
   const total = (list) => list.reduce((a, x) => a + (x.balance || 0), 0);
-  const assetRows = withBalance(assets, 'asset_id');
-  const loanRows = withBalance(loans, 'loan_id');
+  const assetRows = assets.map((x) => ({ ...x, balance: balanceAt(balances, 'asset_id', x.id, month) }));
+  const loanRows = loans.map((x) => ({ ...x, balance: loanBalance(balances, transactions, x.id, month) }));
   const owned = total(assetRows);
   const locked = total(assetRows.filter((a) => LOCKED.includes(a.category)));
   const debt = total(loanRows);
@@ -246,7 +265,7 @@ export function worth({ loans, assets, balances }, month) {
   };
 }
 
-export const TYPE_LABEL = { expense: '지출', income: '수입', saving: '저축' };
+export const TYPE_LABEL = { expense: '지출', income: '수입', saving: '저축', repay: '상환' };
 
 function csvCell(value) {
   let s = String(value ?? '');

@@ -157,3 +157,21 @@ test('CSV는 수식 실행을 막고 쉼표를 감싼다', () => {
   assert.ok(csv.includes("'=1+1"));
   assert.ok(csv.includes('"a,b"'));
 });
+
+test('대출 상환은 남은 대출을 줄이고 지출이 아닌 남은 돈에서 뺀다', () => {
+  const repay = (date, amount) => tx(date, amount, { type: 'repay', loan_id: 'x', category: '대출상환' });
+  const db = {
+    assets: [], loans: [{ id: 'x' }],
+    balances: [{ loan_id: 'x', month: '2026-12', amount: 10000000 }],
+    transactions: [repay('2026-11-05', 500000), repay('2026-12-10', 1000000), repay('2027-01-10', 2000000)],
+  };
+  // 금액을 적은 달보다 앞선 상환은 이미 반영된 것으로 본다
+  assert.equal(L.worth(db, '2026-12').debt, 9000000);
+  assert.equal(L.worth(db, '2027-01').debt, 7000000);
+  assert.equal(L.worth(db, '2026-11').loans[0].balance, null);
+  // 남은 금액을 직접 고치면 적은 금액이 그대로 보인다
+  const amount = L.loanBase(8500000, db.transactions, 'x', '2026-12');
+  assert.equal(L.loanBalance([{ loan_id: 'x', month: '2026-12', amount }], db.transactions, 'x', '2026-12'), 8500000);
+  const s = L.monthSummary([...db.transactions, tx('2026-12-01', 3000000, { type: 'income' })], '2026-12');
+  assert.deepEqual([s.repay, s.expense, s.balance], [1000000, 0, 2000000]);
+});

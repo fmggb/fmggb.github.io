@@ -49,6 +49,7 @@ function localStore() {
         for (const t of [...db.transactions, ...db.recurring]) if (t.method_id === id) t.method_id = null;
         db.charges = db.charges.filter((c) => c.method_id !== id);
       }
+      if (table === 'loans') for (const t of db.transactions) if (t.loan_id === id) t.loan_id = null;
       const owner = { loans: 'loan_id', assets: 'asset_id' }[table];
       if (owner) db.balances = db.balances.filter((b) => b[owner] !== id);
       write(db);
