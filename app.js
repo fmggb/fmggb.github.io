@@ -882,7 +882,7 @@ function openHolding(table, item) {
     ? `${text('name', '대출명', 'required maxlength="40" autofocus')}
       <div class="pair">${text('lender', '금융기관', 'maxlength="30"')}${text('purpose', '대출 목적', 'maxlength="40"')}</div>
       <div class="pair">${number('principal', '처음 빌린 금액', 'step="1"')}${balanceField}</div>
-      <div class="pair">${number('rate', '금리 (연 %)', 'step="0.01" max="100"')}${select('rate_type', '금리 종류', ['변동', '고정', '혼합'])}</div>
+      <div class="pair"><label>금리 (연 %)<input name="rate" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="예: 4.25" value="${esc(x.rate || '')}"></label>${select('rate_type', '금리 종류', ['변동', '고정', '혼합'])}</div>
       <div class="pair">${number('pay_day', '납입일 (매월)', 'step="1" min="1" max="31"')}${number('monthly', '월 납입액', 'step="1"')}</div>
       ${select('repay', '상환 방법', ['만기상환', '원리금균등', '원금균등'])}
       <div class="pair">${text('start_date', '시작일', 'type="date"')}${text('end_date', '만기일', 'type="date"')}</div>
