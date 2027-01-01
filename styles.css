@@ -107,6 +107,7 @@ main > .block:last-child { border-bottom: 0; }
 .block h2 { font-size: 1.125rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .block h2 em { font-style: normal; font-size: 1rem; white-space: nowrap; }
 .empty, .hint { color: var(--muted); font-size: .875rem; }
+.hint:empty { display: none; }
 
 /* 홈: 큰 카드 두 장, 분류는 두 칸씩 */
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 20px 24px; }
@@ -341,6 +342,7 @@ button.invite { width: 100%; background: var(--ink); color: var(--on-ink); borde
 .home .budget { justify-items: start; padding: 20px; gap: 8px; }
 .budget strong { font-size: 1.625rem; }
 .budget .gauge { justify-self: stretch; }
+.home .budget button:only-child { justify-self: stretch; min-height: 44px; }
 .budget small, .budget p { font-size: .875rem; color: var(--muted); }
 .home .budget button { justify-self: end; background: var(--raised); border-radius: 999px; padding: 0 16px; min-height: 36px; font-size: .875rem; color: var(--muted); }
 .wallet-sheet h3 { font-size: 1rem; margin-top: 8px; }
